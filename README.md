@@ -189,6 +189,18 @@ To verify that X-FID does not rely on fragile hyperparameter tuning, we evaluate
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | `β = 1.0` | 97.06 | 99.56 | 96.29 | 99.38 | 96.68 |
 | **`β = 2.0` (Default)** | **97.25** | **99.49** | **96.26** | **99.12** | **96.76** |
-| *Delta (`β = 1.0` vs. Default)* | *-0.19* | *+0.07* | *+0.03* | *+0.26* | *-0.08* |
+| `β = 4.0` | 97.22 | 99.70 | 95.62 | 99.38 | 96.42 |
+| *Max Spread across 4× range* | *0.19* | *0.21* | *0.67* | *0.26* | *0.34* |
 
-> **Key Takeaway:** Halving the gate sensitivity scale from `β = 2.0` to `β = 1.0` yields nearly identical generalization across all 16 benchmarks (`-0.08%` overall mACC difference, with Diffusion real-image FPR remaining low at `1.00%` and Deepfake FPR at `2.22%`), while still outperforming the strongest baseline C2P-CLIP (`95.63%` GAN / `95.54%` Diffusion). This confirms that performance lies on a broad, stable plateau rather than a narrow tuned optimum.
+> **Key Takeaway:** Across a 4× scaling of the gate sensitivity (`β ∈ [1.0, 4.0]`), X-FID maintains a tight overall mACC band of `96.42%–96.76%` (`0.34%` max spread), with every tested setting outperforming the strongest baseline C2P-CLIP (`95.63%` GAN / `95.54%` Diffusion). Moreover, the behavior matches theoretical intuition: a stricter gate (`β = 4.0`) further reduces real-image FPR (`0.50%` on Diffusion, `0.37%` on Deepfake) with only a slight recall trade-off on Guided Diffusion (`96.47%` AP), while `β = 2.0` provides a well-balanced default on a broad plateau.
+
+**Point Addressed:** Hyperparameter sensitivity of the Agreement Gate scale `β` (Reviewers 2F05 & 99CB).
+
+**Response (Reviewers 2F05 & 99CB):**  
+We thank the reviewers for raising this concern. To verify that X-FID's performance is not an artifact of fine-grained hyperparameter tuning, we conducted controlled 1,200-step sensitivity experiments varying the gate sensitivity scale `β` across a 4× range (`β ∈ {1.0, 2.0, 4.0}`):
+
+- Across all 16 benchmarks, overall mean mACC stays tightly clustered within **`96.42%–96.76%`** (`96.68%` at `β = 1.0`, `96.76%` at default `β = 2.0`, and `96.42%` at `β = 4.0`—a maximum spread of only **0.34%**).
+- Every tested configuration continues to outperform the strongest baseline C2P-CLIP (`95.63%` GAN / `95.54%` Diffusion).
+- Increasing `β` to `4.0` behaves predictably as a stricter gate, further reducing real-image FPR (`0.50%` on Diffusion, `0.37%` on Deepfake) while preserving high Diffusion mAP (`99.38%`).
+
+These results confirm that the default setting lies on a broad, stable plateau rather than a brittle tuned optimum.
