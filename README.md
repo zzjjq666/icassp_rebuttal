@@ -152,14 +152,14 @@ This confirms that focusing spatial disruption on high-frequency textured patche
 
 To decouple the contribution of the **Cross-Modal Semantic Agreement Gate** from the joint optimization objective (`L_joint`), we trained the controlled ablation variant **`TPS ✓, Gate ×, L_joint ✓`** for 1,200 steps with `--use_text_logit_fusion` and `--text_fusion_agreement_gate` disabled while keeping all `L_joint` terms active.
 
-| TPS | Gate | L<sub>joint</sub> | GAN mACC (%) | GAN mAP (%) | Diffusion mACC (%) | Diffusion mAP (%) | Overall mACC (%) |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| ✗ | ✗ | ✗ | 93.62 | 99.48 | 86.69 | 98.26 | 90.16 |
-| ✓ | ✗ | ✗ | 94.89 | 99.46 | 91.09 | 98.77 | 92.99 |
-| ✓ | ✓ | ✗ | 94.80 | 99.46 | 90.78 | 98.77 | 92.79 |
-| **✓** | **✗** | **✓** *(New)* | **93.01** | **99.44** | **82.89** | **98.03** | **87.95** |
-| **✓** | **✓** | **✓** *(Full X-FID)* | **97.02** | **99.54** | **96.01** | **99.36** | **96.52** |
-| *Gain from Gate (under L<sub>joint</sub>)* | — | — | **+4.01** | **+0.10** | **+13.12** | **+1.33** | **+8.57** |
+| Variant | TPS | Gate | L<sub>joint</sub> | GAN mACC (%) | GAN mAP (%) | Diffusion mACC (%) | Diffusion mAP (%) | Overall mACC (%) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Baseline | ✗ | ✗ | ✗ | 93.62 | 99.48 | 86.69 | 98.26 | 90.16 |
+| + TPS | ✓ | ✗ | ✗ | 94.89 | 99.46 | 91.09 | 98.77 | 92.99 |
+| + TPS + Gate | ✓ | ✓ | ✗ | 94.80 | 99.46 | 90.78 | 98.77 | 92.79 |
+| **w/o Gate (New)** | **✓** | **✗** | **✓** | **93.01** | **99.44** | **82.89** | **98.03** | **87.95** |
+| **Full X-FID** | **✓** | **✓** | **✓** | **97.02** | **99.54** | **96.01** | **99.36** | **96.52** |
+| *Gain from Gate (under L<sub>joint</sub>)* | — | — | — | **+4.01** | **+0.10** | **+13.12** | **+1.33** | **+8.57** |
 
 > **Key Takeaway:** Neither the Agreement Gate alone (Row 3) nor `L_joint` alone (Row 4) achieves optimal generalization. Without the Gate, applying `L_joint` causes overly conservative OOD predictions (very high Real ACC of `99.90%` on Diffusion benchmarks but degraded Fake recall of `65.89%`). Combining `L_joint` with the Agreement Gate unlocks strong synergy, delivering **+4.01% GAN mACC** and **+13.12% Diffusion mACC**.
 
@@ -181,26 +181,24 @@ These results demonstrate a clear synergy between `L_joint` and the Agreement Ga
 
 ## Hyperparameter Sensitivity Analysis
 
-To verify that X-FID does not rely on fragile hyperparameter tuning, we evaluate sensitivity across key scalar hyperparameters under the same 1,200-step training protocol while keeping all other settings fixed.
+To verify that X-FID does not rely on fragile hyperparameter tuning, we conduct controlled one-factor-at-a-time sensitivity analyses across key scalar hyperparameters under the identical 1,200-step training protocol while keeping all other settings fixed.
 
-### Agreement Gate Sensitivity (`β`)
+| Hyperparameter | Setting | GAN Mean mACC (%) | GAN Mean mAP (%) | Diffusion Mean mACC (%) | Diffusion Mean mAP (%) | Overall Mean mACC (%) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **Gate Scale (`β`)** | `β = 1.0` | 97.06 | 99.56 | 96.29 | 99.38 | 96.68 |
+| | **`β = 2.0` (Default)** | **97.25** | **99.49** | **96.26** | **99.12** | **96.76** |
+| | `β = 4.0` | 97.22 | 99.70 | 95.62 | 99.38 | 96.42 |
+| **Logit Margin (`m`)** | `m = 1.0` | 97.30 | 99.65 | 95.97 | 99.35 | 96.64 |
+| | **`m = 2.0` (Default)** | **97.25** | **99.49** | **96.26** | **99.12** | **96.76** |
 
-| Setting | GAN Mean mACC (%) | GAN Mean mAP (%) | Diffusion Mean mACC (%) | Diffusion Mean mAP (%) | Overall Mean mACC (%) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| `β = 1.0` | 97.06 | 99.56 | 96.29 | 99.38 | 96.68 |
-| **`β = 2.0` (Default)** | **97.25** | **99.49** | **96.26** | **99.12** | **96.76** |
-| `β = 4.0` | 97.22 | 99.70 | 95.62 | 99.38 | 96.42 |
-| *Max Spread across 4× range* | *0.19* | *0.21* | *0.67* | *0.26* | *0.34* |
+> **Key Takeaway:** Across wide parameter variations—including a 4× scaling of the gate sensitivity (`β ∈ [1.0, 4.0]`) and halving the logit margin (`m = 1.0` vs. `2.0`)—X-FID maintains a tight overall mACC band of `96.42%–96.76%` (`0.34%` max spread), with every tested configuration outperforming the strongest baseline C2P-CLIP (`95.63%` GAN / `95.54%` Diffusion). Notably, `m = 1.0` preserves low real-image FPR (`1.20%` on Diffusion, `0.85%` on Deepfake) and even slightly increases GAN mACC (`97.30%`), while a stricter gate (`β = 4.0`) further reduces real-image FPR (`0.50%` on Diffusion, `0.37%` on Deepfake). This confirms that the default settings sit on a broad, robust plateau rather than a narrow tuned optimum.
 
-> **Key Takeaway:** Across a 4× scaling of the gate sensitivity (`β ∈ [1.0, 4.0]`), X-FID maintains a tight overall mACC band of `96.42%–96.76%` (`0.34%` max spread), with every tested setting outperforming the strongest baseline C2P-CLIP (`95.63%` GAN / `95.54%` Diffusion). Moreover, the behavior matches theoretical intuition: a stricter gate (`β = 4.0`) further reduces real-image FPR (`0.50%` on Diffusion, `0.37%` on Deepfake) with only a slight recall trade-off on Guided Diffusion (`96.47%` AP), while `β = 2.0` provides a well-balanced default on a broad plateau.
-
-**Point Addressed:** Hyperparameter sensitivity of the Agreement Gate scale `β` (Reviewers 2F05 & 99CB).
+**Point Addressed:** Hyperparameter sensitivity of key empirical constants (Reviewers 2F05 & 99CB).
 
 **Response (Reviewers 2F05 & 99CB):**  
-We thank the reviewers for raising this concern. To verify that X-FID's performance is not an artifact of fine-grained hyperparameter tuning, we conducted controlled 1,200-step sensitivity experiments varying the gate sensitivity scale `β` across a 4× range (`β ∈ {1.0, 2.0, 4.0}`):
+We thank the reviewers for raising this concern. To verify that X-FID's performance is not an artifact of fine-grained hyperparameter tuning, we conducted controlled 1,200-step sensitivity experiments varying key scalar hyperparameters one at a time:
 
-- Across all 16 benchmarks, overall mean mACC stays tightly clustered within **`96.42%–96.76%`** (`96.68%` at `β = 1.0`, `96.76%` at default `β = 2.0`, and `96.42%` at `β = 4.0`—a maximum spread of only **0.34%**).
-- Every tested configuration continues to outperform the strongest baseline C2P-CLIP (`95.63%` GAN / `95.54%` Diffusion).
-- Increasing `β` to `4.0` behaves predictably as a stricter gate, further reducing real-image FPR (`0.50%` on Diffusion, `0.37%` on Deepfake) while preserving high Diffusion mAP (`99.38%`).
+- **Agreement Gate Sensitivity (`β ∈ {1.0, 2.0, 4.0}`):** Varying `β` across a 4× range keeps overall 16-benchmark mean mACC tightly clustered within **`96.42%–96.76%`** (`96.68%` at `β = 1.0`, `96.76%` at default `β = 2.0`, and `96.42%` at `β = 4.0`—a maximum spread of only **0.34%**). Increasing `β` to `4.0` behaves predictably as a stricter gate, further reducing real-image FPR (`0.50%` on Diffusion, `0.37%` on Deepfake) while maintaining high Diffusion mAP (`99.38%`).
+- **Logit Margin (`m = 1.0` vs. `2.0`):** Halving the logit margin to `m = 1.0` yields **`97.30%` GAN mACC (`99.65%` mAP)** and **`95.97%` Diffusion mACC (`99.35%` mAP)**, resulting in an overall mACC of **`96.64%`** (only `-0.12%` from default `96.76%`) with low real-image FPR (`1.20%` on Diffusion, `0.85%` on Deepfake).
 
-These results confirm that the default setting lies on a broad, stable plateau rather than a brittle tuned optimum.
+Every tested configuration continues to outperform the strongest baseline C2P-CLIP (`95.63%` GAN / `95.54%` Diffusion), confirming that the default configuration lies on a broad, stable plateau rather than a brittle tuned optimum.
