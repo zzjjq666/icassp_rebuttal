@@ -1,4 +1,5 @@
 # icassp_rebuttal
+
 ## Diagnostic Evaluation Results (FPR, Threshold Shift & Throughput)
 
 > **Evaluation Protocol Note:** Main paper Tables 1–2 report standard single-view inference results. To provide a thorough diagnostic breakdown (Real/Fake ACC, Real-Image FPR, threshold sensitivity, and throughput), the table below evaluates the 1,200-step full X-FID checkpoint under standard **2-view horizontal-flip evaluation** on a single RTX 4090 GPU, resulting in minor numerical differences from Tables 1–2.
@@ -74,8 +75,7 @@ Thank you for the detailed feedback. Below is the real/fake breakdown and real-i
 - **Diffusion Mean (8 datasets):** `Real_ACC = 98.70%`, `FPR = 1.30%` (mean `mACC = 96.62%`, mean `mAP = 99.04%`).
 - **Per-dataset `Fake_ACC` across Diffusion benchmarks:** LDM-100 (`99.90%`), LDM-200 (`99.70%`), LDM-200-cfg (`99.40%`), DALL-E (`99.00%`), GLIDE-50-27 (`98.70%`), GLIDE-100-10 (`98.60%`), GLIDE-100-27 (`98.50%`), and Guided Diffusion (`62.50%` at threshold `0.50`; `89.80%` ACC at threshold `0.15`).
 
-- 
-
+---
 
 ## Controlled Ablation: Texture-Guided TPS vs. Random-K Patch Shuffle
 
@@ -113,30 +113,40 @@ To isolate the contribution of texture-guided patch selection (Eq. 1) from arbit
 | | **Stage 2 Mean** | **88.59** | **88.59** | **98.43** | **99.80** | **77.38** |
 
 **Point Addressed:** Controlled comparison between Texture-guided Patch-Shuffle (TPS) and uniform Random-K patch shuffling.
-**Response A92F:**
+
+**Response (Reviewer A92F):**  
 Thank you for this insightful suggestion. To isolate the effect of high-frequency texture selection (Eq. 1) from arbitrary spatial disruption, we trained a **Random-K Shuffle** baseline under the identical 1,200-step configuration ($4\times 4$ grid, same shuffle budget $K$, gating mechanism, and full joint loss $\mathcal{L}_{\text{joint}}$), replacing only texture-guided patch selection with uniform random sampling of $K$ patches:
+
 - **GAN Benchmarks (8-dataset mean):** Random-K Shuffle achieves **93.80% mACC / 99.37% mAP**, whereas Texture-guided TPS achieves **97.02% mACC / 99.54% mAP** (**+3.22% mACC**, notably boosting cross-domain Deepfake from 68.77% to >90%).
 - **Diffusion Benchmarks (8-dataset mean):** Random-K Shuffle achieves **88.59% mACC / 98.43% mAP**, whereas Texture-guided TPS achieves **96.01% mACC / 99.36% mAP** (**+7.42% mACC**, improving GLIDE subsets from 84.0%–88.2% to >98.4%).
+
 These controlled results confirm that prioritizing high-texture regions is essential—uniformly shuffling low-texture background patches under-excites local forensic cues and significantly degrades cross-generator generalization.
 
+---
 
 **Point Addressed:** Ablation comparing texture-guided TPS against random patch shuffling of the same patch count $K$.
-**Response9746:**
+
+**Response (Reviewer 9746):**  
 Thank you for suggesting this controlled experiment. Keeping the $4\times 4$ grid, dynamic shuffle count $K$, gating module, and joint loss $\mathcal{L}_{\text{joint}}$ completely unchanged, we trained a **Random-K Shuffle** variant for 1,200 steps where $K$ patches are sampled uniformly at random instead of by high-frequency texture scores:
+
 - **Random-K Shuffle:** **93.80% mACC** (99.37% mAP) on GANs; **88.59% mACC** (98.43% mAP) on Diffusion models (overall 16-dataset mean: **91.20% mACC**).
 - **Texture-guided TPS (Ours):** **97.02% mACC** (99.54% mAP) on GANs; **96.01% mACC** (99.36% mAP) on Diffusion models (overall 16-dataset mean: **96.52% mACC**).
 
 Texture-guided selection yields a **+3.22% mACC** gain on GANs and **+7.42% mACC** gain on unseen Diffusion benchmarks (**+5.32%** overall), directly validating the design of Eq. (1).
 
+---
 
 **Point Addressed:** Empirical validation of patch-selection granularity (Texture-guided TPS vs. Random-K Shuffle).
-**Response99CB:**
+
+**Response (Reviewer 99CB):**  
 We appreciate the reviewer's constructive critique. To empirically verify whether selecting high-texture $4\times 4$ patches improves over arbitrary spatial shuffling, we conducted a 1,200-step controlled ablation replacing texture-based selection with uniform random sampling of the same number $K$ of patches (keeping all other components and losses identical):
+
 - Across the **8 GAN benchmarks**, Texture-guided TPS outperforms Random-K Shuffle by **+3.22% mACC** (**97.02%** vs. **93.80%**, with Deepfake improving from 68.77% to >90% and StyleGAN/StyleGAN2 improving by ~6%–7%).
 - Across the **8 Diffusion benchmarks**, Texture-guided TPS outperforms Random-K Shuffle by **+7.42% mACC** (**96.01%** vs. **88.59%**).
 
 This confirms that focusing spatial disruption on high-frequency textured patches provides a substantially stronger training signal for local artifact learning than random patch permutation.
 
+---
 
 ## Extended Component Ablation (Decoupling Agreement Gate & Joint Loss)
 
@@ -155,12 +165,19 @@ To decouple the contribution of the **Cross-Modal Semantic Agreement Gate** from
 
 **Point Addressed:** Decoupling the contribution of the Agreement Gate from the joint loss (missing `TPS ✓, Gate ×, L_joint ✓` row in Table 3).
 
-**Response:**
+**Response:**  
 Thank you for highlighting this important ablation gap. To decouple the effect of the Cross-Modal Semantic Agreement Gate from `L_joint`, we trained the missing controlled variant (`TPS ✓, Gate ×, L_joint ✓`) for 1,200 steps under the exact same hyperparameters while disabling text logit fusion and agreement gating:
+
 - **Without Gate (`TPS ✓, Gate ×, L_joint ✓`):** **93.01% mACC / 99.44% mAP** on GANs, and **82.89% mACC / 98.03% mAP** on Diffusion benchmarks (overall 16-dataset mean: **87.95% mACC**).
 - **Full X-FID (`TPS ✓, Gate ✓, L_joint ✓`):** **97.02% mACC / 99.54% mAP** on GANs, and **96.01% mACC / 99.36% mAP** on Diffusion benchmarks (overall 16-dataset mean: **96.52% mACC**).
 
 These results demonstrate a clear synergy between `L_joint` and the Agreement Gate:
+
+1. Adding the Gate without `L_joint` (Table 3, Row 3) slightly hurts performance (`94.80%` / `90.78%`) because the text direction is not explicitly aligned.
+2. Applying `L_joint` without the Gate (new Row 4) leads to overly conservative OOD decision boundaries (`99.90%` Real ACC on Diffusion, but Fake ACC drops to `65.89%` on average and `54.80%–58.30%` on GLIDE).
+3. Only when combined does the Agreement Gate inject the aligned semantic signal to calibrate OOD recall without sacrificing real-image specificity, yielding **+4.01% mACC on GANs** and **+13.12% mACC (+1.33% mAP) on Diffusion benchmarks**. We will include this complete 5-row ablation in the revised Table 3.
+
+---
 
 ## Hyperparameter Sensitivity Analysis
 
@@ -175,6 +192,3 @@ To verify that X-FID does not rely on fragile hyperparameter tuning, we evaluate
 | *Delta (`β = 1.0` vs. Default)* | *-0.19* | *+0.07* | *+0.03* | *+0.26* | *-0.08* |
 
 > **Key Takeaway:** Halving the gate sensitivity scale from `β = 2.0` to `β = 1.0` yields nearly identical generalization across all 16 benchmarks (`-0.08%` overall mACC difference, with Diffusion real-image FPR remaining low at `1.00%` and Deepfake FPR at `2.22%`), while still outperforming the strongest baseline C2P-CLIP (`95.63%` GAN / `95.54%` Diffusion). This confirms that performance lies on a broad, stable plateau rather than a narrow tuned optimum.
-1. Adding the Gate without `L_joint` (Table 3, Row 3) slightly hurts performance (`94.80%` / `90.78%`) because the text direction is not explicitly aligned.
-2. Applying `L_joint` without the Gate (new Row 4) leads to overly conservative OOD decision boundaries (`99.90%` Real ACC on Diffusion, but Fake ACC drops to `65.89%` on average and `54.80%–58.30%` on GLIDE).
-3. Only when combined does the Agreement Gate inject the aligned semantic signal to calibrate OOD recall without sacrificing real-image specificity, yielding **+4.01% mACC on GANs** and **+13.12% mACC (+1.33% mAP) on Diffusion benchmarks**. We will include this complete 5-row ablation in the revised Table 3.
