@@ -194,17 +194,4 @@ To verify that X-FID does not rely on fragile hyperparameter tuning, we conduct 
 | **TPS Ratio (`ρ`)** | Fixed `ρ = 0.3` | 96.41 | 99.32 | 97.06 | 99.54 | 96.74 |
 | | Fixed `ρ = 0.5` | 97.12 | 99.63 | 95.99 | 99.37 | 96.56 |
 | | Fixed `ρ = 0.7` | 96.76 | 99.65 | 95.28 | 98.72 | 96.02 |
-| | **Curriculum `0.5 → 0.55` (Default)** | **97.25** | **99.49** | **96.26** | **99.12** | **96.76** |
-
-> **Key Takeaway:** Across wide parameter variations—including a 4× scaling of the gate sensitivity (`β ∈ [1.0, 4.0]`), a 3× range of the logit margin (`m ∈ [1.0, 3.0]`), and fixed vs. scheduled shuffling ratios (`ρ`)—X-FID exhibits highly stable generalization across all 16 benchmarks, with every tested configuration outperforming the strongest baseline C2P-CLIP (`95.63%` GAN / `95.54%` Diffusion). Notably, `β` varies within a `0.34%` overall mACC band (`96.42%–96.76%`), `m` varies within a `0.26%` band (`96.50%–96.76%`), and a simple fixed `ρ = 0.5` already achieves `96.56%` overall mACC while the gentle `0.5 → 0.55` curriculum provides a consistent `+0.20%` refinement. This confirms that performance sits on a broad, robust plateau rather than relying on brittle tuning.
-
-**Point Addressed:** Hyperparameter sensitivity and reliance on empirical constants / curriculum schedules (Reviewers 2F05 & 99CB).
-
-**Response (Reviewers 2F05 & 99CB):**  
-We thank the reviewers for raising this important concern. To verify that X-FID's performance is not an artifact of fine-grained hyperparameter tuning, we conducted controlled one-factor-at-a-time sensitivity experiments (retraining for the full 1,200 steps per configuration) over three core hyperparameters:
-
-1. **Agreement Gate Sensitivity (`β ∈ {1.0, 2.0, 4.0}`):** Varying `β` across a 4× range keeps overall 16-benchmark mean mACC tightly clustered within **`96.42%–96.76%`** (`96.68%` at `β = 1.0`, `96.76%` at default `β = 2.0`, and `96.42%` at `β = 4.0`—a maximum spread of only **0.34%**). Increasing `β` to `4.0` behaves predictably as a stricter gate, further reducing Diffusion real-image FPR to `0.50%` while preserving `99.38%` Diffusion mAP.
-2. **Logit Margin (`m ∈ {1.0, 2.0, 3.0}`):** Across a 3× range, overall mean mACC stays within a **`0.26%`** band (`96.64%` at `m = 1.0`, `96.76%` at default `m = 2.0`, and `96.50%` at `m = 3.0`), with Diffusion real-image FPR remaining low (`1.20%` at `m = 1.0` and `0.60%` at `m = 3.0`).
-3. **Fixed TPS Ratio vs. Curriculum Schedule (`ρ`):** Fixed shuffling ratios `ρ ∈ {0.3, 0.5, 0.7}` achieve **`96.74%`**, **`96.56%`**, and **`96.02%`** overall mACC, respectively. Notably, a simple fixed `ρ = 0.5` already delivers strong generalization (**`97.12%` GAN / `95.99%` Diffusion mACC**), while the gentle `0.5 → 0.55` curriculum avoids under-regularizing GANs (`ρ = 0.3`) or over-disrupting spatial context (`ρ = 0.7`), yielding the best overall balance (**`96.76%`**).
-
-Across all 10 tested configurations, X-FID consistently outperforms the strongest baseline C2P-CLIP (`95.63%` GAN / `95.54%` Diffusion), confirming that the default configuration lies on a broad, stable plateau rather than a brittle tuned optimum. We will include this complete sensitivity table in the revised manuscript.
+| | **Curriculum `0.5 → 0.55` (Default)** | **97.25** | **99.49** | **96.26** | **9
