@@ -234,24 +234,25 @@ Following Reviewers 9746 and 99CB, we evaluate **FatFormer (CVPR 2024)** under t
 Thank you for highlighting this important baseline. Under the identical 4-class ProGAN training and 16-benchmark zero-shot evaluation protocol, FatFormer achieves **98.39% GAN ACC / 99.60% AP** and **93.77% Diffusion ACC / 98.54% AP** (**96.08% overall ACC / 99.07% AP**). While FatFormer leads on seen-family GANs (+1.14% ACC), X-FID achieves **96.26% Diffusion ACC / 99.12% AP**—outperforming FatFormer by **+2.49% ACC (+0.58% AP)** on unseen Diffusion generators and **+0.68% ACC (+0.24% AP)** overall across all 16 benchmarks—while using lightweight LoRA adaptation with zero test-time frequency-adapter overhead. We will include this direct comparison and discussion in the revised manuscript.
 
 ---
+---
 
 ## Leave-One-Out Per-Loss Ablation Study
 
-To verify the individual contribution of each auxiliary term in the joint objective $\mathcal{L}_{\text{total}}$, we conducted four controlled leave-one-out 1,200-step retrains removing $\mathcal{L}_{\text{anchor}}$, $\mathcal{L}_{\text{textdir}}$, $\mathcal{L}_{\text{margin}}$, and $\mathcal{L}_{\text{hard}}$, respectively.
+To verify the individual contribution of each auxiliary term in the joint objective `L_total`, we conducted four controlled leave-one-out 1,200-step retrains removing `L_anchor`, `L_textdir`, `L_margin`, and `L_hard`, respectively.
 
 ### 1. Summary Comparison (16 Benchmarks)
 
-| Variant | GAN Mean mACC (%) | GAN Mean mAP (%) | Diffusion Mean mACC (%) | Diffusion Mean mAP (%) | Overall 16-Set mACC (%) | $\Delta$ vs. Full |
+| Variant | GAN Mean mACC (%) | GAN Mean mAP (%) | Diffusion Mean mACC (%) | Diffusion Mean mAP (%) | Overall 16-Set mACC (%) | Δ vs. Full |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **w/o $\mathcal{L}_{\text{anchor}}$** | 92.20 | 99.29 | 80.36 | 97.62 | 86.28 | **-10.48** |
-| **w/o $\mathcal{L}_{\text{textdir}}$** | 94.84 | 99.48 | 91.38 | 98.85 | 93.11 | **-3.65** |
-| **w/o $\mathcal{L}_{\text{margin}}$** | **97.27** | **99.67** | 95.82 | 98.79 | 96.54 | -0.22 |
-| **w/o $\mathcal{L}_{\text{hard}}$** | 97.12 | 99.59 | **96.48** | **99.49** | **96.80** | +0.04 |
+| **w/o L<sub>anchor</sub>** | 92.20 | 99.29 | 80.36 | 97.62 | 86.28 | **-10.48** |
+| **w/o L<sub>textdir</sub>** | 94.84 | 99.48 | 91.38 | 98.85 | 93.11 | **-3.65** |
+| **w/o L<sub>margin</sub>** | **97.27** | **99.67** | 95.82 | 98.79 | 96.54 | -0.22 |
+| **w/o L<sub>hard</sub>** | 97.12 | 99.59 | **96.48** | **99.49** | **96.80** | +0.04 |
 | **Full X-FID (Tables 1–2)** | 97.25 | 99.49 | 96.26 | 99.12 | 96.76 | — |
 
 ### 2. Per-Dataset Diffusion Breakdown (mACC / AP, %)
 
-| Dataset | w/o $\mathcal{L}_{\text{anchor}}$ | w/o $\mathcal{L}_{\text{textdir}}$ | w/o $\mathcal{L}_{\text{margin}}$ | w/o $\mathcal{L}_{\text{hard}}$ |
+| Dataset | w/o L<sub>anchor</sub> | w/o L<sub>textdir</sub> | w/o L<sub>margin</sub> | w/o L<sub>hard</sub> |
 | :--- | :---: | :---: | :---: | :---: |
 | Guided Diffusion | 54.95 / 88.24 | 64.55 / 93.19 | 76.80 / 95.25 | 78.60 / 96.66 |
 | LDM-200 | 96.05 / 99.92 | 98.60 / 99.87 | 99.10 / 99.46 | 99.50 / 99.95 |
@@ -263,4 +264,4 @@ To verify the individual contribution of each auxiliary term in the joint object
 | DALL-E | 92.05 / 99.81 | 97.15 / 99.88 | 98.75 / 99.28 | 99.05 / 99.89 |
 | **Diffusion Mean** | **80.36 / 97.62** | **91.38 / 98.85** | **95.82 / 98.79** | **96.48 / 99.49** |
 
-> **Key Takeaway:** $\mathcal{L}_{\text{anchor}}$ (`-10.48%` overall when removed; Guided Diffusion fake recall collapses to `10.00%`) and $\mathcal{L}_{\text{textdir}}$ (`-3.65%` overall) are indispensable for stabilizing fused logits and maintaining reliable text-axis polarity under OOD shifts. $\mathcal{L}_{\text{margin}}$ further sharpens unseen Diffusion separation (`-0.44%` Diffusion mACC / `-0.33%` mAP when removed). By contrast, lightweight $\mathcal{L}_{\text{hard}}$ ($\lambda=0.05/0.03$) overlaps functionally with focal reweighting and Softplus margin supervision, yielding statistically equivalent overall performance (`96.80%` vs. `96.76%`), and can therefore be omitted in the final model to simplify the objective.
+> **Key Takeaway:** `L_anchor` (`-10.48%` overall when removed; Guided Diffusion fake recall collapses to `10.00%`) and `L_textdir` (`-3.65%` overall) are indispensable for stabilizing fused logits and maintaining reliable text-axis polarity under OOD shifts. `L_margin` further sharpens unseen Diffusion separation (`-0.44%` Diffusion mACC / `-0.33%` mAP when removed). By contrast, lightweight `L_hard` (λ = 0.05 / 0.03) overlaps functionally with focal reweighting and Softplus margin supervision, yielding statistically equivalent overall performance (`96.80%` vs. `96.76%`), and can therefore be omitted in the final model to simplify the objective.
