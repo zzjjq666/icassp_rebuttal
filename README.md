@@ -1,5 +1,5 @@
 # icassp_rebuttal
-
+> **Revised Manuscript PDF:** [View / Download `zhang.pdf`](./zhang.pdf) (updated abstract, FatFormer comparison, controlled ablations, per-loss ablation, hyperparameter sensitivity, and OOD FPR/FPS diagnostics).
 ## Diagnostic Evaluation Results (FPR, Threshold Shift & Throughput)
 
 > **Evaluation Protocol Note:** Main paper Tables 1–2 report standard single-view inference results. To provide a thorough diagnostic breakdown (Real/Fake ACC, Real-Image FPR, threshold sensitivity, and throughput), the table below evaluates the 1,200-step full X-FID checkpoint under standard **2-view horizontal-flip evaluation** on a single RTX 4090 GPU, resulting in minor numerical differences from Tables 1–2.
