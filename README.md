@@ -265,3 +265,42 @@ To verify the individual contribution of each auxiliary term in the joint object
 | **Diffusion Mean** | **80.36 / 97.62** | **91.38 / 98.85** | **95.82 / 98.79** | **96.48 / 99.49** |
 
 > **Key Takeaway:** `L_anchor` (`-10.48%` overall when removed; Guided Diffusion fake recall drops to `10.00%`) and `L_textdir` (`-3.65%` overall) are indispensable for stabilizing fused logits and maintaining reliable text-axis polarity under OOD shifts. `L_margin` further sharpens unseen Diffusion separation (`-0.44%` Diffusion mACC / `-0.33%` mAP when removed). Meanwhile, lightweight `L_hard` (λ = 0.05 / 0.03) acts as a mild GAN-side stabilizer (GAN mACC shifts from `97.25%` to `97.12%` when removed) with overall impact (`96.80%` vs. `96.76%`) within run-to-run variance, making it an optional regularizer.
+
+
+### Evaluation on GenImage (Diffusion Subsets, ACC / AP %)
+
+| Methods | ADM | Midjourney | VQDM | GLIDE | SD v1.4 | SD v1.5 | Wukong | Mean |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| UniFD | 66.92 / 87.13 | 56.26 / 74.61 | 85.44 / 96.65 | 62.52 / 84.27 | 63.76 / 86.56 | 63.55 / 86.19 | 71.04 / 91.34 | 67.07 / 86.68 |
+| FreqNet | **83.28** / 91.43 | 69.78 / 78.87 | 81.64 / 89.59 | 81.64 / 88.84 | 64.21 / 74.31 | 64.89 / 75.60 | 57.73 / 66.94 | 71.88 / 80.80 |
+| NPR | 70.34 / 74.87 | 76.38 / 82.37 | 74.88 / 77.37 | 76.96 / 83.06 | 76.60 / 82.67 | 77.78 / 83.47 | 74.21 / 77.90 | 75.31 / 80.24 |
+| FatFormer | 81.42 / **93.36** | 55.59 / 62.98 | **88.53** / 97.45 | 89.59 / **96.84** | 68.03 / 80.29 | 68.36 / 80.70 | 74.50 / 86.37 | 75.15 / 85.43 |
+| C2P-CLIP | 72.62 / 92.62 | 54.32 / 69.07 | 84.88 / **97.55** | 75.67 / 93.76 | 76.28 / 93.34 | 76.92 / 93.33 | 74.42 / 91.65 | 73.59 / 90.19 |
+| **X-FID (Ours)** | 76.37 / 85.31 | **80.86** / **85.80** | 84.69 / 91.95 | **92.11** / 96.54 | **93.11** / **95.59** | **93.42** / **96.40** | **92.24** / **96.46** | **87.54** / **92.58** |
+
+---
+
+### Reviewer Responses (GenImage & Protocol Clarification)
+
+#### Response to Reviewer 99CB (Missing GenImage Benchmark and FatFormer Baseline)
+We thank the reviewer for pointing out the missing comparison with FatFormer and the need for evaluation on modern large-scale benchmarks. Following your suggestion, we have added a comprehensive zero-shot evaluation on the **GenImage** benchmark (covering 7 diffusion/autoregressive subsets excluding BigGAN: ADM, Midjourney, VQDM, GLIDE, SD v1.4, SD v1.5, and Wukong) using the exact same 4-class ProGAN training protocol, and included **FatFormer (CVPR 2024)** alongside UniFD, FreqNet, NPR, and C2P-CLIP:
+
+- **Mean ACC / AP (%) across the 7 GenImage diffusion subsets:**
+  - UniFD: 67.07 / 86.68
+  - FreqNet: 71.88 / 80.80
+  - NPR: 75.31 / 80.24
+  - FatFormer: 75.15 / 85.43
+  - C2P-CLIP: 73.59 / 90.19
+  - **X-FID (Ours): 87.54 / 92.58**
+
+While FatFormer performs strongly on earlier GANs, its accuracy drops sharply on modern diffusion models (e.g., 55.59% on Midjourney, 68.03% on SD v1.4, and 68.36% on SD v1.5). In contrast, X-FID outperforms FatFormer by **+12.39% ACC / +7.15% AP** and C2P-CLIP by **+13.95% ACC / +2.39% AP** on average, achieving over 92% ACC on SD v1.4, SD v1.5, and Wukong. We will incorporate this full table into the revised manuscript and temper our earlier SOTA phrasing accordingly.
+
+#### Response to Reviewer 9D39 (Evaluation on Public Benchmarks & Protocol Clarification)
+Thank you for the constructive feedback. First, we would like to politely clarify a minor detail in the protocol description: our original evaluation consists of **16 unseen generators in total** (8 GAN subsets in Table 1 + 8 Diffusion subsets in Table 2), rather than 16 GANs plus 8 Diffusion models.
+
+To further strengthen cross-benchmark comparability on modern public datasets, we have additionally evaluated X-FID and five representative baselines (UniFD, FreqNet, NPR, FatFormer, and C2P-CLIP) under the same zero-shot 4-class ProGAN protocol on the large-scale **GenImage** benchmark (7 diffusion subsets: ADM, Midjourney, VQDM, GLIDE, SD v1.4, SD v1.5, and Wukong). X-FID achieves **87.54% mean ACC / 92.58% mean AP**, outperforming the strongest baseline in ACC (NPR, 75.31%) by **+12.23%** and the strongest baseline in AP (C2P-CLIP, 90.19%) by **+2.39%**. We will include these results and clearly state the unified 4-class ProGAN training protocol for all baselines in the revision.
+
+#### Response to Reviewer 2F05 (Margin on Diffusion Models vs. System Complexity)
+We appreciate this sharp observation. The relatively modest +0.72% ACC gain over C2P-CLIP in Table 2 (96.26% vs. 95.54%) is largely due to performance saturation on earlier small-scale diffusion subsets (mostly GLIDE and LDM variants).
+
+To verify whether our design truly pays off on harder, modern diffusion generators, we evaluated all methods on the large-scale **GenImage** diffusion subsets (ADM, Midjourney, VQDM, GLIDE, SD v1.4, SD v1.5, and Wukong). Under this more challenging setting, C2P-CLIP suffers severe degradation—dropping from 95.54% to **73.59% mean ACC** (with only 48.26% Fake ACC and 9.73% Fake ACC on Midjourney)—whereas **X-FID maintains 87.54% mean ACC and 92.58% mean AP**, surpassing C2P-CLIP by **+13.95% ACC**. This substantial gap confirms that the proposed components provide genuine generalization benefits rather than overfitting to saturated benchmarks.
